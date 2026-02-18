@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Treino de Corrida Sparta</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Babel para processar JSX no navegador -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Import Map para gerenciar dependências -->
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.344.0",
+        "clsx": "https://esm.sh/clsx@2.1.0",
+        "tailwind-merge": "https://esm.sh/tailwind-merge@2.2.1"
+      }
+    }
+    </script>
+
+    <style>
+        /* Animações Personalizadas */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        
+        @keyframes pulseOnce {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+        .animate-pulse-once { animation: pulseOnce 0.3s ease-out forwards; }
+
+        /* Scrollbar refinada */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans selection:bg-amber-100">
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect, useMemo } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { 
+            Shield, 
+            ChevronDown, 
+            ChevronUp, 
+            RotateCcw, 
+            Trophy, 
+            CheckCircle2, 
+            Info, 
+            BarChart3,
+            Medal,
+            Play,
+            Star,
+            Sword,
+            Calculator,
+            Timer
+        } from 'lucide-react';
+        import { clsx } from 'clsx';
+        import { twMerge } from 'tailwind-merge';
+
+        // --- Utilitários ---
+        function cn(...inputs) {
+            return twMerge(clsx(inputs));
+        }
+
+        // --- Subcomponentes ---
+
+        const ZoneCalculator = () => {
+            const [timeInput, setTimeInput] = useState("");
+            const [showZones, setShowZones] = useState(false);
+            const [paces, setPaces] = useState(null);
+
+            // Formata input para MM:SS
+            const handleTimeChange = (e) => {
+                let val = e.target.value.replace(/\D/g, '');
+                if (val.length > 4) val = val.slice(0, 4);
+                if (val.length >= 3) {
+                    val = val.slice(0, 2) + ':' + val.slice(2);
+                }
+                setTimeInput(val);
+            };
+
+            const calculate = () => {
+                if (!timeInput || timeInput.length < 4) return;
+                const [min, sec] = timeInput.split(':').map(Number);
+                const totalSec = (min * 60) + sec;
+                
+                // Lógica de VDOT Simplificada (Speed %)
+                const speed5k = 5000 / totalSec; // m/s
+
+                const getPace = (pct) => {
+                    const targetSpeed = speed5k * pct;
+                    const secPerKm = 1000 / targetSpeed;
+                    const pMin = Math.floor(secPerKm / 60);
+                    const pSec = Math.round(secPerKm % 60);
+                    return `${pMin}:${pSec < 10 ? '0' : ''}${pSec}`;
+                };
+
+                setPaces({
+                    z1: `${getPace(0.70)} - ${getPace(0.60)}`, // Recovery
+                    z2: `${getPace(0.80)} - ${getPace(0.70)}`, // Aerobic
+                    z3: `${getPace(0.88)} - ${getPace(0.82)}`, // Tempo
+                    z4: `${getPace(0.96)} - ${getPace(0.90)}`, // Threshold
+                    z5: `< ${getPace(0.98)}` // VO2Max
+                });
+                setShowZones(true);
+            };
+
+            return (
+                <div className="mb-8 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-4">
+                        <div className="flex-1">
+                            <h4 className="flex items-center gap-2 text-sm font-bold text-slate-900 uppercase mb-1">
+                                <Calculator size={16} className="text-amber-600" />
+                                Calculadora de Zona Alvo
+                            </h4>
+                            <p className="text-xs text-slate-500 font-medium">Insira seu melhor tempo de 5km para descobrir as zonas alvo.</p>
+                        </div>
+                        <div className="flex items-center gap-2 w-full sm:w-auto">
+                            <div className="relative">
+                                <Timer size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                                <input 
+                                    type="text" 
+                                    placeholder="00:00"
+                                    value={timeInput}
+                                    onChange={handleTimeChange}
+                                    className="pl-9 pr-3 py-2 w-28 rounded-lg border-2 border-slate-200 text-sm font-bold text-slate-900 focus:outline-none focus:border-amber-500 transition-colors placeholder:text-slate-300"
+                                />
+                            </div>
+                            <button 
+                                onClick={calculate}
+                                className="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase transition-colors shadow-lg shadow-slate-200"
+                            >
+                                Calcular
+                            </button>
+                        </div>
+                    </div>
+
+                    {showZones && paces && (
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 animate-pulse-once">
+                            <div className="bg-sky-600 p-2 rounded-lg text-center shadow-md">
+                                <div className="text-[10px] font-black text-sky-100/80 uppercase tracking-wider">Z1 B. Leve</div>
+                                <div className="text-xs font-bold text-white mt-0.5">{paces.z1}</div>
+                            </div>
+                            <div className="bg-emerald-600 p-2 rounded-lg text-center shadow-md">
+                                <div className="text-[10px] font-black text-emerald-100/80 uppercase tracking-wider">Z2 Leve</div>
+                                <div className="text-xs font-bold text-white mt-0.5">{paces.z2}</div>
+                            </div>
+                            <div className="bg-amber-500 p-2 rounded-lg text-center shadow-md">
+                                <div className="text-[10px] font-black text-amber-100/80 uppercase tracking-wider">Z3 Mod</div>
+                                <div className="text-xs font-bold text-white mt-0.5">{paces.z3}</div>
+                            </div>
+                            <div className="bg-orange-600 p-2 rounded-lg text-center shadow-md">
+                                <div className="text-[10px] font-black text-orange-100/80 uppercase tracking-wider">Z4 Forte</div>
+                                <div className="text-xs font-bold text-white mt-0.5">{paces.z4}</div>
+                            </div>
+                            <div className="bg-red-600 p-2 rounded-lg text-center col-span-2 sm:col-span-1 shadow-md">
+                                <div className="text-[10px] font-black text-red-100/80 uppercase tracking-wider">Z5 Máx</div>
+                                <div className="text-xs font-bold text-white mt-0.5">{paces.z5}</div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const WeekProgress = ({ plan, completedDays, expandedWeek, setExpandedWeek }) => {
+            if (!plan) return null;
+            return (
+                <div className="mb-8 bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+                    <div className="flex justify-between items-center mb-4">
+                        <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest">Sua Jornada</h3>
+                        <div className="flex items-center gap-1 text-amber-600">
+                            <Trophy size={14} />
+                            <span className="text-xs font-bold">{plan.goal}</span>
+                        </div>
+                    </div>
+                    <div className="flex justify-between items-center relative">
+                        <div className="absolute top-1/2 left-0 w-full h-1 bg-slate-100 -z-0"></div>
+                        {plan.weeks.map((week, idx) => {
+                            const trainingIds = week.days.map((d, i) => d.type !== 'rest' ? `${idx}-${i}` : null).filter(Boolean);
+                            const isComplete = trainingIds.length > 0 && trainingIds.every(id => completedDays.includes(id));
+                            const isCurrent = idx === expandedWeek;
+                            return (
+                                <button
+                                    key={idx}
+                                    onClick={() => setExpandedWeek(idx)}
+                                    className={cn(
+                                        "relative z-10 w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold transition-all duration-300 border-2",
+                                        isComplete ? "bg-amber-500 border-amber-500 text-white scale-110 shadow-lg shadow-amber-200" :
+                                        isCurrent ? "bg-slate-900 border-slate-900 text-white scale-125 shadow-xl" :
+                                        "bg-white border-slate-200 text-slate-300 hover:border-slate-400"
+                                    )}
+                                >
+                                    {isComplete ? <Star size={12} fill="currentColor" /> : idx + 1}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        };
+
+        const ProtocolTitle = ({ plan }) => {
+            if (!plan) return null;
+            const levels = { 'iniciante': 'Recruta', 'intermediario': 'Guerreiro', 'avancado': 'Espartano' };
+            return (
+                <div className="mb-6 px-1">
+                    <div className="flex items-center gap-2 mb-1">
+                        <Sword size={16} className="text-amber-600" />
+                        <span className="text-[10px] font-black text-amber-600 uppercase tracking-widest">Missão Ativa</span>
+                    </div>
+                    <h2 className="text-xl sm:text-2xl font-black text-slate-900 uppercase italic leading-none">
+                        Protocolo {plan.goal} <span className="text-amber-600">{levels[plan.level] || ''}</span> {plan.daysPerWeek}x
+                    </h2>
+                    <div className="h-1 w-12 bg-slate-900 mt-2 rounded-full"></div>
+                </div>
+            );
+        };
+
+        // --- Componente Principal ---
+
+        function App() {
+            // --- Estado ---
+            const [step, setStep] = useState(1);
+            const [config, setConfig] = useState({
+                level: 'iniciante',
+                daysPerWeek: 3,
+                goal: '5k',
+            });
+            const [plan, setPlan] = useState(null);
+            const [completedDays, setCompletedDays] = useState([]);
+            const [expandedWeek, setExpandedWeek] = useState(0);
+
+            // --- Persistência ---
+            useEffect(() => {
+                const savedPlan = localStorage.getItem('sparta_plan_data');
+                const savedProgress = localStorage.getItem('sparta_progress');
+                if (savedPlan) {
+                    try { setPlan(JSON.parse(savedPlan)); } catch (e) { console.error(e); }
+                }
+                if (savedProgress) {
+                    try { setCompletedDays(JSON.parse(savedProgress)); } catch (e) { console.error(e); }
+                }
+            }, []);
+
+            useEffect(() => {
+                if (plan) localStorage.setItem('sparta_plan_data', JSON.stringify(plan));
+            }, [plan]);
+
+            useEffect(() => {
+                localStorage.setItem('sparta_progress', JSON.stringify(completedDays));
+            }, [completedDays]);
+
+            // --- Efeito de Auto-Collapse ---
+            useEffect(() => {
+                if (!plan) return;
+                const week = plan.weeks[expandedWeek];
+                if (!week) return;
+                const trainingIds = week.days
+                    .map((d, i) => d.type !== 'rest' ? `${expandedWeek}-${i}` : null)
+                    .filter(Boolean);
+                const isWeekComplete = trainingIds.length > 0 && trainingIds.every(id => completedDays.includes(id));
+                if (isWeekComplete && trainingIds.length > 0) {
+                    const timer = setTimeout(() => {
+                        if (expandedWeek < 7) setExpandedWeek(expandedWeek + 1);
+                    }, 800);
+                    return () => clearTimeout(timer);
+                }
+            }, [completedDays, expandedWeek, plan]);
+
+            // --- MOTOR DE TREINOS AVANÇADO (FRIEL BASED) ---
+            const generatePlan = () => {
+                const weeks = [];
+                const totalWeeks = 8;
+                const phases = [
+                    "Base 1 (Adaptação)", "Base 2 (Força)", "Base 3 (Resistência)", "Recuperação Ativa", 
+                    "Build 1 (Intensidade)", "Build 2 (Pico)", "Taper (Polimento)", "A BATALHA FINAL"
+                ];
+
+                // Função auxiliar para gerar Fartleks descritivos
+                const getFartlek = (level, weekIdx, duration) => {
+                    if (level === 'iniciante') {
+                        if (weekIdx % 2 === 0) return `10' Aq + ${duration-20}' alternando (1' Forte / 2' Leve) + 10' Des`;
+                        return `10' Aq + ${duration-20}' alternando (2' Forte / 3' Leve) + 10' Des`;
+                    }
+                    const mainSet = [
+                        "10x (1' Z4 / 1' Z1)", 
+                        "Escada: 1'-2'-3'-2'-1' Forte (Rec igual)",
+                        "5x (3' Z4 / 2' Z1)", 
+                        "8x (2' Z4 / 1' Z1)"
+                    ];
+                    return `${duration} min Total: 15' Aq + ${mainSet[weekIdx % 4]} + 10' Des`;
+                };
+
+                const getIntervals = (goal, level, weekIdx) => {
+                    if (weekIdx === 3) return "Fartlek Leve: 30 min com 5 acelerações soltas de 30s";
+                    if (weekIdx === 6) return "Ativação: 20' Z1 + 4x 200m Ritmo de Prova (Rec 200m)";
+
+                    const isAdvanced = level === 'avancado';
+                    
+                    if (goal === '5k' || goal === '10k') {
+                        if (weekIdx === 0) return isAdvanced ? "12x 400m Z4 (Rec 1')" : "8x 400m Z4 (Rec 2')";
+                        if (weekIdx === 1) return isAdvanced ? "6x 800m Z4 (Rec 2')" : "4x 600m Z4 (Rec 2:30)";
+                        if (weekIdx === 2) return "Treino de Subida: 10' Aq + 8x 45s Subida Forte (Volta trotando) + 10' Des";
+                        if (weekIdx === 4) return isAdvanced ? "5x 1km Ritmo Prova (Rec 2')" : "4x 800m Forte (Rec 3')";
+                        if (weekIdx === 5) return isAdvanced ? "Pirâmide: 400m-800m-1200m-800m-400m Z4 (Rec 2')" : "6x 500m Muito Forte (Rec 3')";
+                    }
+
+                    if (goal === '21k') {
+                        if (weekIdx === 0) return "Tempo Run: 10' Aq + 20' Z3 Sustentado + 10' Des";
+                        if (weekIdx === 1) return "Cruise Intervals: 10' Aq + 4x 8' Z3 (Rec 2') + 10' Des";
+                        if (weekIdx === 2) return "Treino de Subida Longa: 10' Aq + 5x 2min Subida Z4 + 10' Des";
+                        if (weekIdx === 4) return "Ritmo de Prova: 10' Aq + 3x 3km no Ritmo Alvo (Rec 3') + 10' Des";
+                        if (weekIdx === 5) return "Progressivo: 50 min (Começa Z1, termina Z4 nos últimos 15')";
+                    }
+
+                    if (goal === '42k') {
+                        if (weekIdx === 0) return "Tempo: 15' Aq + 30' Ritmo Maratona (MP) + 10' Des";
+                        if (weekIdx === 1) return "Yasso 800s Adaptado: 6x 800m (Rec igual ao tempo do tiro)";
+                        if (weekIdx === 2) return "Longo com Ritmo: 1h Z2, inserindo 3x 10' em MP no meio";
+                        if (weekIdx === 4) return "Simulador: 15' Aq + 2x 6km MP (Rec 1km leve) + 10' Des";
+                        if (weekIdx === 5) return "Bloco MP: 15' Aq + 10km direto em Ritmo de Prova + 10' Des";
+                    }
+                    return `Intervalado Padrão: ${level === 'iniciante' ? 'Tempo' : 'Distância'} Variada`;
+                };
+
+                const getVolume = (goal, level, weekIdx) => {
+                    let base = goal === '5k' ? 35 : goal === '10k' ? 45 : goal === '21k' ? 55 : 70;
+                    if (level !== 'iniciante') base += 10;
+                    const wave = [1.0, 1.1, 1.2, 0.6, 1.25, 1.35, 0.7, 0.4]; 
+                    return Math.round(base * wave[weekIdx]);
+                };
+
+                for (let w = 0; w < totalWeeks; w++) {
+                    const vol = getVolume(config.goal, config.level, w);
+                    const phase = phases[w];
+                    let days = Array(7).fill(null).map(() => ({ type: 'rest', description: 'Descanso' }));
+
+                    let tDays = [];
+                    if (config.daysPerWeek === 2) tDays = [2, 6]; 
+                    if (config.daysPerWeek === 3) tDays = [1, 3, 6]; 
+                    if (config.daysPerWeek === 4) tDays = [1, 3, 5, 6]; 
+
+                    tDays.forEach((dayIdx, i) => {
+                        let wType = '', desc = '', iType = 'easy';
+                        if (i === 0) {
+                            iType = 'intervals';
+                            wType = w === 7 ? 'Ativação' : 'Qualidade';
+                            if (w === 7) desc = "20' Trote Leve + 4x 100m progressivo (Soltura)";
+                            else if (w === 3) {
+                                desc = getFartlek(config.level, w, vol);
+                                wType = 'Fartlek Leve';
+                            } else {
+                                if (config.level === 'iniciante') {
+                                    desc = w % 2 === 0 ? getFartlek(config.level, w, vol) : getIntervals(config.goal, config.level, w);
+                                } else desc = getIntervals(config.goal, config.level, w);
+                            }
+                        } else if (i === tDays.length - 1) {
+                            iType = 'long';
+                            wType = 'Longo';
+                            if (w === 7) {
+                                desc = `DIA DA GLÓRIA: PROVA DE ${config.goal.toUpperCase()}!`;
+                                iType = 'trophy';
+                            } else {
+                                let factor = config.goal === '21k' ? 1.5 : 1.3;
+                                if (config.goal === '42k') factor = (w === 5) ? 2.0 : 1.6;
+                                const longVol = Math.round(vol * factor);
+                                desc = w === 2 || w === 5 ? `${longVol} min Progressivo (Começa Z1, termina Z3)` : 
+                                       w === 4 ? `${longVol} min em terreno com subidas (Força)` : 
+                                       `${longVol} min Z2 Constante (Aeróbico Puro)`;
+                            }
+                        } else {
+                            iType = 'easy';
+                            wType = 'Rodagem';
+                            if (config.daysPerWeek === 4 && i === 2) {
+                                wType = 'Recovery';
+                                desc = `30 min Trote Regenerativo Z1 (Bem leve)`;
+                            } else desc = `${vol} min Z2 + 6x 20s Acelerações no final`;
+                        }
+
+                        if (w === 7 && !desc.includes('GLÓRIA')) {
+                            desc = "Descanso Total ou Caminhada Leve";
+                            wType = "Descanso";
+                            iType = "easy";
+                        }
+
+                        if (desc !== 'Descanso') {
+                            days[dayIdx] = { type: iType, title: wType, description: desc };
+                        }
+                    });
+
+                    weeks.push({ weekNumber: w + 1, phase, days });
+                }
+
+                setPlan({ 
+                    weeks, 
+                    createdAt: new Date().toISOString(), 
+                    goal: config.goal, 
+                    level: config.level,
+                    daysPerWeek: config.daysPerWeek 
+                });
+                setStep(3);
+                setExpandedWeek(0);
+            };
+
+            const toggleDay = (weekIndex, dayIndex, e) => {
+                e.stopPropagation();
+                const id = `${weekIndex}-${dayIndex}`;
+                setCompletedDays(prev => 
+                    prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+                );
+            };
+
+            const resetApp = () => {
+                if(confirm("Soldado, você deseja abandonar esta missão e começar do zero?")) {
+                    localStorage.removeItem('sparta_plan_data');
+                    localStorage.removeItem('sparta_progress');
+                    setPlan(null);
+                    setCompletedDays([]);
+                    setStep(1);
+                }
+            };
+
+            return (
+                <div className="max-w-2xl mx-auto p-4 sm:p-6 text-slate-900 bg-slate-50 min-h-screen font-sans selection:bg-amber-100">
+                    {/* Header */}
+                    <header className="flex items-center justify-between mb-8">
+                        <div className="flex items-center gap-3">
+                            <div className="bg-slate-900 p-2.5 rounded-xl shadow-lg shadow-slate-300 border-2 border-slate-800">
+                                <Shield className="text-amber-500 w-7 h-7" fill="currentColor" fillOpacity={0.2} />
+                            </div>
+                            <div>
+                                <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase italic">
+                                    Corrida <span className="text-amber-600">Sparta</span>
+                                </h1>
+                                <p className="text-[10px] sm:text-xs text-slate-500 font-bold uppercase tracking-widest">Disciplina & Glória</p>
+                            </div>
+                        </div>
+                        {plan && (
+                            <button onClick={resetApp} className="p-2 text-slate-300 hover:text-red-600 transition-colors">
+                                <RotateCcw size={18} />
+                            </button>
+                        )}
+                    </header>
+
+                    {/* Configuração */}
+                    {!plan && step === 1 && (
+                        <div className="animate-fade-in space-y-6">
+                            <div className="bg-white p-6 rounded-3xl shadow-xl shadow-slate-200 border border-slate-100 relative overflow-hidden">
+                                <h2 className="text-lg font-bold mb-6 flex items-center gap-2 text-slate-800">
+                                    <BarChart3 className="text-amber-600" size={20} /> Defina seu Alvo
+                                </h2>
+                                <div className="space-y-6">
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Distância</label>
+                                        <div className="grid grid-cols-4 gap-2">
+                                            {['5k', '10k', '21k', '42k'].map(g => (
+                                                <button key={g} onClick={() => setConfig({...config, goal: g})} className={cn("py-2.5 rounded-lg border-2 text-sm font-bold transition-all", config.goal === g ? "border-amber-500 bg-amber-50 text-amber-700" : "border-slate-100 bg-slate-50 text-slate-400 hover:border-slate-300")}>{g}</button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-500 uppercase mb-2">Experiência</label>
+                                        <div className="grid grid-cols-1 gap-2">
+                                            {[{id: 'iniciante', label: 'Recruta (Iniciante)'}, {id: 'intermediario', label: 'Guerreiro (Intermediário)'}, {id: 'avancado', label: 'Espartano (Avançado)'}].map(l => (
+                                                <button key={l.id} onClick={() => setConfig({...config, level: l.id})} className={cn("p-3 rounded-xl border-2 text-left transition-all flex items-center justify-between", config.level === l.id ? "border-slate-900 bg-slate-900 text-white" : "border-slate-100 bg-white hover:border-slate-300")}>
+                                                    <span className="text-sm font-bold">{l.label}</span>
+                                                    {config.level === l.id && <Shield size={16} className="text-amber-400" />}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div className="flex justify-between items-center mb-2">
+                                            <label className="text-xs font-bold text-slate-500 uppercase">Frequência Semanal</label>
+                                            <span className="text-xs font-bold text-white bg-slate-900 px-2 py-0.5 rounded">{config.daysPerWeek} dias</span>
+                                        </div>
+                                        <input type="range" min="2" max="4" step="1" value={config.daysPerWeek} onChange={(e) => setConfig({...config, daysPerWeek: parseInt(e.target.value)})} className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-amber-600" />
+                                    </div>
+                                </div>
+                                <button onClick={generatePlan} className="w-full mt-8 bg-amber-600 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2 hover:bg-amber-700 transition-all shadow-lg shadow-amber-200">
+                                    INICIAR PROTOCOLO <Play size={16} fill="currentColor" />
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Visualização do Plano */}
+                    {plan && (
+                        <div className="animate-fade-in pb-12">
+                            <WeekProgress plan={plan} completedDays={completedDays} expandedWeek={expandedWeek} setExpandedWeek={setExpandedWeek} />
+                            <ProtocolTitle plan={plan} />
+                            <ZoneCalculator />
+                            
+                            <div className="space-y-3">
+                                {plan.weeks.map((week, wIdx) => {
+                                    const trainingIds = week.days.map((d, i) => d.type !== 'rest' ? `${wIdx}-${i}` : null).filter(Boolean);
+                                    const isWeekComplete = trainingIds.length > 0 && trainingIds.every(id => completedDays.includes(id));
+                                    const isExpanded = expandedWeek === wIdx;
+                                    let workoutCount = 0;
+
+                                    return (
+                                        <div key={wIdx} className={cn("bg-white rounded-xl border transition-all duration-500 overflow-hidden", isWeekComplete ? "border-amber-200 bg-amber-50 shadow-md" : isExpanded ? "border-slate-300 shadow-xl ring-1 ring-slate-200 my-4" : "border-slate-100 opacity-80 hover:opacity-100")}>
+                                            <button onClick={() => setExpandedWeek(isExpanded ? -1 : wIdx)} className="w-full px-5 py-4 flex justify-between items-center">
+                                                <div className="flex items-center gap-4">
+                                                    <div className={cn("w-10 h-10 rounded-full flex items-center justify-center font-black text-sm border-2", isWeekComplete ? "bg-amber-500 border-amber-500 text-white" : isExpanded ? "bg-slate-900 border-slate-900 text-white" : "bg-white border-slate-200 text-slate-400")}>
+                                                        {isWeekComplete ? <CheckCircle2 size={20} /> : week.weekNumber}
+                                                    </div>
+                                                    <div className="text-left">
+                                                        <h3 className={cn("font-bold text-sm uppercase", isWeekComplete ? "text-amber-700" : isExpanded ? "text-slate-900" : "text-slate-500")}>
+                                                            {isWeekComplete ? "Semana Concluída" : `Semana ${week.weekNumber}`}
+                                                        </h3>
+                                                        {!isWeekComplete && <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">{week.phase}</span>}
+                                                    </div>
+                                                </div>
+                                                {isWeekComplete ? <div className="flex items-center gap-1 bg-amber-100 px-2 py-1 rounded text-[10px] font-bold text-amber-700 uppercase"><Medal size={12} /> Vitória</div> : (isExpanded ? <ChevronUp size={20} className="text-slate-400" /> : <ChevronDown size={20} className="text-slate-300" />)}
+                                            </button>
+                                            
+                                            <div className={cn("transition-all duration-500 ease-in-out overflow-hidden", isExpanded ? "max-h-[800px] opacity-100" : "max-h-0 opacity-0")}>
+                                                <div className="border-t border-slate-100 bg-slate-50/50">
+                                                    {week.days.map((day, dIdx) => {
+                                                        if (day.type === 'rest') return null;
+                                                        workoutCount++;
+                                                        const isDone = completedDays.includes(`${wIdx}-${dIdx}`);
+                                                        return (
+                                                            <div key={dIdx} onClick={(e) => toggleDay(wIdx, dIdx, e)} className={cn("p-4 flex items-start gap-4 cursor-pointer border-b border-slate-100 last:border-0", isDone && "bg-amber-50/50")}>
+                                                                <div className={cn("mt-1 shrink-0 w-6 h-6 rounded-md border-2 flex items-center justify-center", isDone ? "bg-amber-500 border-amber-500 text-white" : "border-slate-300 bg-white")}>
+                                                                    {isDone && <CheckCircle2 size={14} />}
+                                                                </div>
+                                                                <div className="flex-1">
+                                                                    <div className="flex items-center gap-2 mb-1">
+                                                                        <span className="text-[10px] font-black text-white uppercase bg-slate-900 px-1.5 py-0.5 rounded">TREINO {workoutCount}</span>
+                                                                        <span className={cn("text-[10px] font-bold px-2 py-0.5 rounded uppercase border", day.type === 'easy' ? "bg-emerald-50 text-emerald-700 border-emerald-100" : day.type === 'intervals' ? "bg-orange-50 text-orange-700 border-orange-100" : "bg-indigo-50 text-indigo-700 border-indigo-100")}>{day.title}</span>
+                                                                    </div>
+                                                                    <p className={cn("text-sm font-medium leading-relaxed", isDone ? "text-slate-400 line-through" : "text-slate-700")}>{day.description}</p>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Botão Discreto para Reiniciar */}
+                            <div className="mt-12 mb-6 text-center">
+                                <button 
+                                    onClick={resetApp}
+                                    className="group flex items-center justify-center gap-2 mx-auto px-4 py-2 rounded-full bg-slate-100 hover:bg-red-50 text-slate-400 hover:text-red-500 transition-all duration-300"
+                                >
+                                    <RotateCcw size={14} className="group-hover:-rotate-180 transition-transform duration-500" />
+                                    <span className="text-[10px] font-bold uppercase tracking-widest">Reiniciar Protocolo</span>
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // Renderização
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
